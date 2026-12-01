@@ -7,7 +7,9 @@ import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RadialGradient;
+import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -16,6 +18,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
+import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -42,6 +45,7 @@ public class MainActivity extends Activity implements TvClient.Listener {
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private float scale = 1f; // escala según el ancho de pantalla
     private TvClient tv;
     private SharedPreferences prefs;
     private TextView statusText;
@@ -52,6 +56,9 @@ public class MainActivity extends Activity implements TvClient.Listener {
         super.onCreate(b);
         prefs = getSharedPreferences("tv", MODE_PRIVATE);
         tv = new TvClient(this);
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        float wdp = Math.min(dm.widthPixels / dm.density, 480f);
+        scale = Math.max(0.75f, Math.min(1.25f, wdp / 411f));
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         setContentView(buildUi());
@@ -216,73 +223,102 @@ public class MainActivity extends Activity implements TvClient.Listener {
     }
 
     // ---------- Interfaz ----------
-    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+    private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
+    private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
+    private static final int ACCENT = 0xFF9B6BFF;
+    private static final int T_POWER = 1, T_HOME = 2, T_BACK = 3, T_UP = 4, T_DOWN = 5, T_LEFT = 6, T_RIGHT = 7,
+            T_PLAY = 8, T_PAUSE = 9, T_REW = 10, T_FF = 11, T_MUTE = 12, T_PLUS = 13, T_MINUS = 14, T_SOURCE = 15;
+
+    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density * scale); }
+
+    /** Tamaño de texto escalado a la pantalla. */
+    private float ts(float sp) { return sp * scale; }
 
     private View buildUi() {
         FrameLayout frame = new FrameLayout(this);
-        frame.addView(new GlassBg(this), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        frame.addView(new GlassBg(this), new FrameLayout.LayoutParams(MATCH, MATCH));
         ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(0x00000000);
         sv.setFillViewport(true);
-        frame.addView(sv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        sv.setVerticalScrollBarEnabled(false);
+        frame.addView(sv, new FrameLayout.LayoutParams(MATCH, MATCH));
         LinearLayout root = vertical();
-        root.setPadding(dp(14), dp(14), dp(14), dp(30));
-        sv.addView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.setPadding(dp(18), dp(16), dp(18), dp(40));
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int maxW = Math.round(480 * dm.density);
+        sv.addView(root, new FrameLayout.LayoutParams(Math.min(dm.widthPixels, maxW), WRAP, Gravity.CENTER_HORIZONTAL));
 
-        // estado
+        // encabezado: estado + ajustes
         LinearLayout st = new LinearLayout(this);
         st.setGravity(Gravity.CENTER_VERTICAL);
         statusDot = new View(this);
         st.addView(statusDot, new LinearLayout.LayoutParams(dp(10), dp(10)));
         statusText = new TextView(this);
-        statusText.setTextColor(0xFFAAAAAA);
-        statusText.setTextSize(13);
-        statusText.setPadding(dp(8), 0, 0, 0);
-        statusText.setText("…");
-        st.addView(statusText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Button cfg = new Button(this);
-        cfg.setText("⚙");
-        cfg.setTextColor(0xFFFFFFFF);
-        cfg.setBackground(glass(0, 12, 0x88));
+        statusText.setTextColor(0xCCFFFFFF);
+        statusText.setTextSize(ts(13));
+        statusText.setPadding(dp(10), 0, dp(8), 0);
+        st.addView(statusText, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        FrameLayout cfg = new FrameLayout(this);
+        cfg.setBackground(shape(0, 0, true, 0x66));
+        TextView gear = new TextView(this);
+        gear.setText("⚙");
+        gear.setTextColor(0xFFFFFFFF);
+        gear.setTextSize(ts(20));
+        cfg.addView(gear, new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER));
         cfg.setOnClickListener(v -> showSettings());
-        st.addView(cfg, new LinearLayout.LayoutParams(dp(52), dp(40)));
+        st.addView(cfg, new LinearLayout.LayoutParams(dp(44), dp(44)));
         root.addView(st);
         onStatus("Iniciando…", false);
 
-        root.addView(row(
-                key("⏻", "KEY_POWER", 0, true, false), key("GUIDE", "KEY_GUIDE", 0, true, false),
-                key("HDMI", "KEY_HDMI", 0, true, false), key("⌂", "KEY_HOME", 0, true, false)));
-        root.addView(row(app("NETFLIX", "netflix", 0xFFC4151C, 0xFFFFFFFF),
-                app("YouTube", "youtube", 0xFFE62117, 0xFFFFFFFF),
-                app("Spotify", "spotify", 0xFF1DB954, 0xFF04210F)));
-        root.addView(row(app("Disney+", "disney", 0xFF113CCF, 0xFFFFFFFF),
-                app("HBO Max", "hbo", 0xFF6B2FD6, 0xFFFFFFFF)));
+        // fila superior
+        root.addView(spread(
+                circ(T_POWER, null, 0xFFE5484D, 56, "KEY_POWER"),
+                circ(0, "HDMI", 0, 56, "KEY_HDMI"),
+                circ(T_SOURCE, null, 0, 56, "KEY_SOURCE"),
+                circ(0, "GUIDE", 0, 56, "KEY_GUIDE")));
 
-        LinearLayout tools = row(key("TOOLS", "KEY_TOOLS", BTN, false, false), spacer(), spacer(), key("INFO", "KEY_INFO", BTN, false, false));
-        root.addView(tools);
+        // apps
+        LinearLayout apps = panel();
+        apps.addView(tileRow(tile("NETFLIX", "netflix", 0xFFE50914), tile("YouTube", "youtube", 0xFFFF5A36)));
+        apps.addView(tileRow(tile("Spotify", "spotify", 0xFF1DB954), tile("Disney+", "disney", 0xFF2F6DF6)));
+        apps.addView(tileRow(tile("HBO Max", "hbo", 0xFF8A4DFF)));
+        root.addView(apps);
 
-        // cruceta
-        root.addView(row(spacer(), key("▲", "KEY_UP", BTN, false, true), spacer()));
-        root.addView(row(key("◀", "KEY_LEFT", BTN, false, true), key("OK", "KEY_ENTER", 0xFF9B6BFF, false, false), key("▶", "KEY_RIGHT", BTN, false, true)));
-        root.addView(row(spacer(), key("▼", "KEY_DOWN", BTN, false, true), spacer()));
+        // navegación
+        LinearLayout nav = panel();
+        nav.addView(spread(chip("TOOLS", "KEY_TOOLS"), chip("INFO", "KEY_INFO"), chip("MENU", "KEY_MENU")));
+        FrameLayout dpad = new FrameLayout(this);
+        dpad.setBackground(shape(0, 0, true, 0x55));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(250), dp(250));
+        dlp.gravity = Gravity.CENTER_HORIZONTAL;
+        dlp.setMargins(0, dp(8), 0, dp(8));
+        dpad.setLayoutParams(dlp);
+        dpad.addView(keyView(0, "OK", ACCENT, 92, 92, true, "KEY_ENTER", false), new FrameLayout.LayoutParams(dp(92), dp(92), Gravity.CENTER));
+        FrameLayout.LayoutParams up = new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        up.topMargin = dp(10);
+        dpad.addView(arrow(T_UP, "KEY_UP"), up);
+        FrameLayout.LayoutParams dn = new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        dn.bottomMargin = dp(10);
+        dpad.addView(arrow(T_DOWN, "KEY_DOWN"), dn);
+        FrameLayout.LayoutParams lf = new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        lf.leftMargin = dp(10);
+        dpad.addView(arrow(T_LEFT, "KEY_LEFT"), lf);
+        FrameLayout.LayoutParams rt = new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        rt.rightMargin = dp(10);
+        dpad.addView(arrow(T_RIGHT, "KEY_RIGHT"), rt);
+        nav.addView(dpad);
+        nav.addView(spread(circ(T_BACK, null, 0, 54, "KEY_RETURN"), circ(T_HOME, null, 0, 54, "KEY_HOME"), circ(0, "EXIT", 0, 54, "KEY_EXIT")));
+        root.addView(nav);
 
-        root.addView(row(key("↩", "KEY_RETURN", BTN, false, false), spacer(), key("EXIT", "KEY_EXIT", BTN, false, false)));
-
-        // volumen / canal
-        LinearLayout vc = new LinearLayout(this);
-        vc.setGravity(Gravity.CENTER);
-        vc.addView(rocker("VOL", "KEY_VOLUP", "KEY_VOLDOWN"), new LinearLayout.LayoutParams(0, dp(190), 1f));
-        LinearLayout mid = vertical();
-        mid.setGravity(Gravity.CENTER);
-        mid.addView(key("MENU", "KEY_MENU", BTN, false, false), fixed(dp(46)));
-        mid.addView(key("🔇", "KEY_MUTE", BTN, false, false), fixed(dp(46)));
-        mid.addView(key("FUENTE", "KEY_SOURCE", BTN, false, false), fixed(dp(46)));
-        vc.addView(mid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        vc.addView(rocker("CH", "KEY_CHUP", "KEY_CHDOWN"), new LinearLayout.LayoutParams(0, dp(190), 1f));
+        // volumen / mute / canal
+        LinearLayout vc = panel();
+        vc.addView(spread(rocker("VOL", "KEY_VOLUP", "KEY_VOLDOWN"), circ(T_MUTE, null, 0, 58, "KEY_MUTE"), rocker("CH", "KEY_CHUP", "KEY_CHDOWN")));
         root.addView(vc);
 
-        root.addView(row(key("⏪", "KEY_REWIND", BTN, false, false), key("▶", "KEY_PLAY", BTN, false, false),
-                key("⏸", "KEY_PAUSE", BTN, false, false), key("⏩", "KEY_FF", BTN, false, false)));
+        // multimedia
+        LinearLayout media = panel();
+        media.addView(spread(circ(T_REW, null, 0, 56, "KEY_REWIND"), circ(T_PLAY, null, 0, 56, "KEY_PLAY"),
+                circ(T_PAUSE, null, 0, 56, "KEY_PAUSE"), circ(T_FF, null, 0, 56, "KEY_FF")));
+        root.addView(media);
         return frame;
     }
 
@@ -292,100 +328,134 @@ public class MainActivity extends Activity implements TvClient.Listener {
         return l;
     }
 
-    private LinearLayout.LayoutParams fixed(int h) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h);
-        lp.setMargins(dp(8), dp(6), dp(8), dp(6));
-        return lp;
-    }
-
-    private LinearLayout row(View... views) {
-        LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rp.setMargins(0, dp(5), 0, dp(5));
-        r.setLayoutParams(rp);
-        for (View v : views) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(58), 1f);
-            lp.setMargins(dp(5), 0, dp(5), 0);
-            r.addView(v, lp);
-        }
-        return r;
-    }
-
-    private View spacer() { return new View(this); }
-
-    private GradientDrawable round(int fill, int radiusDp, int stroke) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(fill);
-        g.setCornerRadius(dp(radiusDp));
-        if (stroke != 0) g.setStroke(dp(2), stroke);
-        return g;
-    }
-
-    /** Vidrio translúcido: degradado blanco suave + borde claro. tint=0 para neutro. */
-    private GradientDrawable glass(int tint, int radiusDp, int strokeAlpha) {
+    /** Vidrio translúcido: degradado blanco suave (o teñido) con borde claro. */
+    private GradientDrawable shape(int tint, int radiusDp, boolean oval, int strokeAlpha) {
         int a, b;
         if (tint == 0) { a = 0x38FFFFFF; b = 0x12FFFFFF; }
         else { a = (tint & 0x00FFFFFF) | 0x80000000; b = (tint & 0x00FFFFFF) | 0x30000000; }
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{a, b});
-        g.setCornerRadius(dp(radiusDp));
-        g.setStroke(dp(1), (strokeAlpha << 24) | 0x00FFFFFF);
+        if (oval) g.setShape(GradientDrawable.OVAL);
+        else g.setCornerRadius(dp(radiusDp));
+        if (strokeAlpha > 0) g.setStroke(dp(1), (strokeAlpha << 24) | 0x00FFFFFF);
         return g;
     }
 
-    /** outline=true: botón con borde; fill=0 y outline=false: relleno por defecto. */
-    private Button key(String label, final String keyCode, int fill, boolean outline, boolean repeat) {
-        Button b = baseButton(label);
-        if (outline) b.setBackground(glass(0, 20, 0x88));
-        else b.setBackground(glass(fill == BTN || fill == 0 ? 0 : fill, 20, 0x66));
-        attach(b, repeat, () -> sendKey(keyCode));
-        return b;
+    private LinearLayout panel() {
+        LinearLayout p = vertical();
+        p.setBackground(shape(0, 30, false, 0x44));
+        p.setPadding(dp(12), dp(10), dp(12), dp(10));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        lp.setMargins(0, dp(16), 0, 0);
+        p.setLayoutParams(lp);
+        return p;
     }
 
-    private Button app(String label, final String appKey, int fill, int textColor) {
-        Button b = baseButton(label);
-        b.setBackground(glass(fill, 16, 0x77));
-        b.setTextColor(0xFFFFFFFF);
-        b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setTextSize(13);
-        attach(b, false, () -> launchApp(appKey));
-        return b;
+    private View sp() {
+        View v = new View(this);
+        v.setLayoutParams(new LinearLayout.LayoutParams(0, 1, 1f));
+        return v;
     }
 
-    private Button baseButton(String label) {
-        Button b = new Button(this);
-        b.setText(label);
-        b.setTextColor(0xFFEEEEEE);
-        b.setTextSize(16);
-        b.setAllCaps(false);
-        b.setStateListAnimator(null);
-        b.setPadding(0, 0, 0, 0);
-        return b;
-    }
-
-    private LinearLayout rocker(String label, final String up, final String down) {
-        LinearLayout r = vertical();
-        r.setBackground(glass(0, 38, 0x66));
-        r.setGravity(Gravity.CENTER);
-        Button plus = baseButton("+");
-        plus.setBackground(round(0x00000000, 0, 0));
-        plus.setTextSize(26);
-        attach(plus, true, () -> sendKey(up));
-        TextView t = new TextView(this);
-        t.setText(label);
-        t.setTextColor(0xFFEEEEEE);
-        t.setGravity(Gravity.CENTER);
-        Button minus = baseButton("−");
-        minus.setBackground(round(0x00000000, 0, 0));
-        minus.setTextSize(26);
-        attach(minus, true, () -> sendKey(down));
-        r.addView(plus, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        r.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        r.addView(minus, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(190), 1f);
-        lp.setMargins(dp(14), 0, dp(14), 0);
+    /** Reparte los elementos con espacio igual entre ellos. */
+    private LinearLayout spread(View... vs) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.addView(sp());
+        for (View v : vs) { r.addView(v); r.addView(sp()); }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        lp.setMargins(0, dp(8), 0, dp(8));
         r.setLayoutParams(lp);
         return r;
+    }
+
+    private LinearLayout tileRow(View... tiles) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        rp.setMargins(0, dp(5), 0, dp(5));
+        r.setLayoutParams(rp);
+        for (View t : tiles) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(66), 1f);
+            lp.setMargins(dp(5), 0, dp(5), 0);
+            r.addView(t, lp);
+        }
+        return r;
+    }
+
+    private View tile(String label, final String appKey, int tint) {
+        FrameLayout f = new FrameLayout(this);
+        f.setBackground(shape(tint, 22, false, 0x77));
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setTextColor(0xFFFFFFFF);
+        t.setTextSize(ts(16));
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        f.addView(t, new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER));
+        attach(f, false, () -> launchApp(appKey));
+        return f;
+    }
+
+    private View chip(String label, String key) {
+        return keyView(0, label, 0, 88, 40, false, key, false);
+    }
+
+    private View circ(int icon, String text, int tint, int sizeDp, String key) {
+        return keyView(icon, text, tint, sizeDp, sizeDp, true, key, false);
+    }
+
+    private View keyView(int icon, String text, int tint, int w, int h, boolean oval, final String key, boolean repeat) {
+        FrameLayout f = new FrameLayout(this);
+        f.setBackground(shape(tint, h / 2, oval, 0x66));
+        View c;
+        FrameLayout.LayoutParams cp;
+        if (icon != 0) {
+            c = new IconView(this, icon);
+            cp = new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER);
+        } else {
+            TextView t = new TextView(this);
+            t.setText(text);
+            t.setTextColor(0xFFFFFFFF);
+            t.setTypeface(Typeface.DEFAULT_BOLD);
+            t.setTextSize(ts("OK".equals(text) ? 22 : 12));
+            c = t;
+            cp = new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER);
+        }
+        f.addView(c, cp);
+        f.setLayoutParams(new LinearLayout.LayoutParams(dp(w), dp(h)));
+        attach(f, repeat, () -> sendKey(key));
+        return f;
+    }
+
+    private View arrow(int icon, final String key) {
+        FrameLayout f = new FrameLayout(this);
+        f.addView(new IconView(this, icon), new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
+        attach(f, true, () -> sendKey(key));
+        return f;
+    }
+
+    private View rocker(String label, String up, String down) {
+        LinearLayout r = vertical();
+        r.setBackground(shape(0, 35, false, 0x66));
+        r.setGravity(Gravity.CENTER_HORIZONTAL);
+        r.addView(rockerBtn(T_PLUS, up), new LinearLayout.LayoutParams(MATCH, 0, 1f));
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setTextColor(0xCCFFFFFF);
+        t.setTextSize(ts(13));
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setGravity(Gravity.CENTER);
+        r.addView(t, new LinearLayout.LayoutParams(MATCH, WRAP));
+        r.addView(rockerBtn(T_MINUS, down), new LinearLayout.LayoutParams(MATCH, 0, 1f));
+        r.setLayoutParams(new LinearLayout.LayoutParams(dp(72), dp(180)));
+        return r;
+    }
+
+    private View rockerBtn(int icon, final String key) {
+        FrameLayout f = new FrameLayout(this);
+        f.addView(new IconView(this, icon), new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
+        attach(f, true, () -> sendKey(key));
+        return f;
     }
 
     /** Pulsa al tocar; si repeat, repite mientras se mantiene presionado. */
@@ -400,7 +470,7 @@ public class MainActivity extends Activity implements TvClient.Listener {
         v.setOnTouchListener((view, e) -> {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    view.setAlpha(0.6f);
+                    view.setAlpha(0.55f);
                     action.run();
                     view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
                     if (repeat) ui.postDelayed(loop, 450);
@@ -434,6 +504,95 @@ public class MainActivity extends Activity implements TvClient.Listener {
         private void blob(Canvas cv, float x, float y, float r, int color) {
             p.setShader(new RadialGradient(x, y, r, (color & 0x00FFFFFF) | 0x99000000, color & 0x00FFFFFF, Shader.TileMode.CLAMP));
             cv.drawCircle(x, y, r, p);
+        }
+    }
+
+    /** Íconos dibujados a mano (no dependen de la fuente del teléfono). */
+    static class IconView extends View {
+        private final int type;
+        private final Paint st = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fl = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        IconView(Context c, int type) {
+            super(c);
+            this.type = type;
+            st.setStyle(Paint.Style.STROKE);
+            st.setColor(0xFFFFFFFF);
+            st.setStrokeCap(Paint.Cap.ROUND);
+            st.setStrokeJoin(Paint.Join.ROUND);
+            fl.setStyle(Paint.Style.FILL);
+            fl.setColor(0xFFFFFFFF);
+            fl.setPathEffect(null);
+        }
+
+        private void poly(Canvas c, float s, Paint p, boolean close, float... xy) {
+            Path path = new Path();
+            path.moveTo(xy[0] * s, xy[1] * s);
+            for (int i = 2; i < xy.length; i += 2) path.lineTo(xy[i] * s, xy[i + 1] * s);
+            if (close) path.close();
+            c.drawPath(path, p);
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            float s = Math.min(getWidth(), getHeight());
+            st.setStrokeWidth(s * 0.09f);
+            switch (type) {
+                case MainActivity.T_POWER:
+                    c.drawArc(new RectF(s * 0.18f, s * 0.22f, s * 0.82f, s * 0.86f), -55, 290, false, st);
+                    c.drawLine(s * 0.5f, s * 0.1f, s * 0.5f, s * 0.5f, st);
+                    break;
+                case MainActivity.T_SOURCE:
+                    c.drawRoundRect(new RectF(s * 0.38f, s * 0.2f, s * 0.9f, s * 0.8f), s * 0.1f, s * 0.1f, st);
+                    c.drawLine(s * 0.08f, s * 0.5f, s * 0.6f, s * 0.5f, st);
+                    poly(c, s, st, false, 0.45f, 0.36f, 0.6f, 0.5f, 0.45f, 0.64f);
+                    break;
+                case MainActivity.T_HOME:
+                    poly(c, s, st, false, 0.12f, 0.5f, 0.5f, 0.16f, 0.88f, 0.5f);
+                    poly(c, s, st, false, 0.24f, 0.42f, 0.24f, 0.84f, 0.76f, 0.84f, 0.76f, 0.42f);
+                    break;
+                case MainActivity.T_BACK: {
+                    poly(c, s, st, false, 0.42f, 0.3f, 0.25f, 0.45f, 0.42f, 0.6f);
+                    Path p = new Path();
+                    p.moveTo(s * 0.25f, s * 0.45f);
+                    p.lineTo(s * 0.62f, s * 0.45f);
+                    p.quadTo(s * 0.82f, s * 0.45f, s * 0.82f, s * 0.62f);
+                    p.quadTo(s * 0.82f, s * 0.78f, s * 0.62f, s * 0.78f);
+                    p.lineTo(s * 0.4f, s * 0.78f);
+                    c.drawPath(p, st);
+                    break;
+                }
+                case MainActivity.T_UP: poly(c, s, fl, true, 0.5f, 0.28f, 0.78f, 0.68f, 0.22f, 0.68f); break;
+                case MainActivity.T_DOWN: poly(c, s, fl, true, 0.5f, 0.72f, 0.78f, 0.32f, 0.22f, 0.32f); break;
+                case MainActivity.T_LEFT: poly(c, s, fl, true, 0.28f, 0.5f, 0.68f, 0.22f, 0.68f, 0.78f); break;
+                case MainActivity.T_RIGHT: poly(c, s, fl, true, 0.72f, 0.5f, 0.32f, 0.22f, 0.32f, 0.78f); break;
+                case MainActivity.T_PLAY: poly(c, s, fl, true, 0.34f, 0.22f, 0.78f, 0.5f, 0.34f, 0.78f); break;
+                case MainActivity.T_PAUSE:
+                    c.drawRoundRect(new RectF(s * 0.28f, s * 0.22f, s * 0.43f, s * 0.78f), s * 0.04f, s * 0.04f, fl);
+                    c.drawRoundRect(new RectF(s * 0.57f, s * 0.22f, s * 0.72f, s * 0.78f), s * 0.04f, s * 0.04f, fl);
+                    break;
+                case MainActivity.T_REW:
+                    poly(c, s, fl, true, 0.18f, 0.5f, 0.5f, 0.26f, 0.5f, 0.74f);
+                    poly(c, s, fl, true, 0.5f, 0.5f, 0.82f, 0.26f, 0.82f, 0.74f);
+                    break;
+                case MainActivity.T_FF:
+                    poly(c, s, fl, true, 0.82f, 0.5f, 0.5f, 0.26f, 0.5f, 0.74f);
+                    poly(c, s, fl, true, 0.5f, 0.5f, 0.18f, 0.26f, 0.18f, 0.74f);
+                    break;
+                case MainActivity.T_MUTE:
+                    poly(c, s, fl, true, 0.1f, 0.4f, 0.28f, 0.4f, 0.5f, 0.2f, 0.5f, 0.8f, 0.28f, 0.6f, 0.1f, 0.6f);
+                    c.drawLine(s * 0.62f, s * 0.38f, s * 0.86f, s * 0.62f, st);
+                    c.drawLine(s * 0.86f, s * 0.38f, s * 0.62f, s * 0.62f, st);
+                    break;
+                case MainActivity.T_PLUS:
+                    c.drawLine(s * 0.22f, s * 0.5f, s * 0.78f, s * 0.5f, st);
+                    c.drawLine(s * 0.5f, s * 0.22f, s * 0.5f, s * 0.78f, st);
+                    break;
+                case MainActivity.T_MINUS:
+                    c.drawLine(s * 0.22f, s * 0.5f, s * 0.78f, s * 0.5f, st);
+                    break;
+                default:
+                    break;
+            }
         }
     }
 }
