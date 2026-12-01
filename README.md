@@ -1,5 +1,7 @@
 # Control TV (Samsung)
 
+![Portada](design/cover_wide.png)
+
 App Android que controla un Samsung Smart TV (Tizen) por WiFi, con accesos directos a Netflix, YouTube, Spotify, Disney+ y HBO Max.
 
 - Sin dependencias externas (solo APIs de Android).

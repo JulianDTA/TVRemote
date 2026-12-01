@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14122B"/><stop offset="1" stop-color="#2A1650"/></linearGradient>
+  <filter id="b90" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="92.16"/></filter>
+  <filter id="b30" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="30"/></filter>
+  <filter id="b20" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
+  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".07"/></linearGradient>
+  <linearGradient id="ok" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9A6FF"/><stop offset="1" stop-color="#4F7CFF"/></linearGradient>
+  <radialGradient id="shine" cx=".5" cy=".1" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+</defs><rect width="1024" height="1024" fill="url(#bg)"/>
+<g filter="url(#b90)">
+  <circle cx="184.32" cy="143.36" r="430.08" fill="#7C4DFF" opacity=".75"/>
+  <circle cx="972.8" cy="491.52" r="389.12" fill="#2F6DF6" opacity=".7"/>
+  <circle cx="122.88" cy="921.6" r="430.08" fill="#E0408A" opacity=".62"/>
+</g><g>
+  <circle cx="512" cy="540" r="290" fill="#000" opacity=".38" filter="url(#b30)"/>
+  <circle cx="512" cy="512" r="290" fill="url(#glass)" stroke="#fff" stroke-opacity=".6" stroke-width="6"/>
+  <circle cx="512" cy="512" r="290" fill="url(#shine)"/>
+  <circle cx="512" cy="512" r="150" fill="#7C6BFF" opacity=".65" filter="url(#b30)"/>
+  <circle cx="512" cy="512" r="106" fill="url(#ok)" stroke="#fff" stroke-opacity=".7" stroke-width="5"/>
+  <ellipse cx="512" cy="468" rx="64" ry="34" fill="#fff" opacity=".28"/>
+  <g transform="rotate(0 512 512)"><path d="M512 270 L552 322 L472 322 Z" fill="#fff" fill-opacity=".95" stroke="#fff" stroke-opacity=".95" stroke-width="10" stroke-linejoin="round"/></g><g transform="rotate(90 512 512)"><path d="M512 270 L552 322 L472 322 Z" fill="#fff" fill-opacity=".95" stroke="#fff" stroke-opacity=".95" stroke-width="10" stroke-linejoin="round"/></g><g transform="rotate(180 512 512)"><path d="M512 270 L552 322 L472 322 Z" fill="#fff" fill-opacity=".95" stroke="#fff" stroke-opacity=".95" stroke-width="10" stroke-linejoin="round"/></g><g transform="rotate(270 512 512)"><path d="M512 270 L552 322 L472 322 Z" fill="#fff" fill-opacity=".95" stroke="#fff" stroke-opacity=".95" stroke-width="10" stroke-linejoin="round"/></g>
+</g></svg>

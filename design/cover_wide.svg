@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500"><defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14122B"/><stop offset="1" stop-color="#2A1650"/></linearGradient>
+  <filter id="b90" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="45.0"/></filter>
+  <filter id="b30" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="30"/></filter>
+  <filter id="b20" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
+  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".07"/></linearGradient>
+  <linearGradient id="ok" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9A6FF"/><stop offset="1" stop-color="#4F7CFF"/></linearGradient>
+  <radialGradient id="shine" cx=".5" cy=".1" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+</defs><rect width="1024" height="500" fill="url(#bg)"/>
+<g filter="url(#b90)">
+  <circle cx="184.32" cy="70.0" r="210.0" fill="#7C4DFF" opacity=".75"/>
+  <circle cx="972.8" cy="240.0" r="190.0" fill="#2F6DF6" opacity=".7"/>
+  <circle cx="122.88" cy="450.0" r="210.0" fill="#E0408A" opacity=".62"/>
+</g><g transform="translate(-36 -16) scale(0.52)"><g>
+  <circle cx="512" cy="540" r="290" fill="#000" opacity=".38" filter="url(#b30)"/>
+  <circle cx="512" cy="512" r="290" fill="url(#glass)" stroke="#fff" stroke-opacity=".6" stroke-width="6"/>
+  <circle cx="512" cy="512" r="290" fill="url(#shine)"/>
+  <circle cx="512" cy="512" r="150" fill="#7C6BFF" opacity=".65" filter="url(#b30)"/>
+  <circle cx="512" cy="512" r="106" fill="url(#ok)" stroke="#fff" stroke-opacity=".7" stroke-width="5"/>
+  <ellipse cx="512" cy="468" rx="64" ry="34" fill="#fff" opacity=".28"/>
+  <g transform="rotate(0 512 512)"><path d="M512 270 L552 322 L472 322 Z" fill="#fff" fill-opacity=".95" stroke="#fff" stroke-opacity=".95" stroke-width="10" stroke-linejoin="round"/></g><g transform="rotate(90 512 512)"><path d="M512 270 L552 322 L472 322 Z" fill="#fff" fill-opacity=".95" stroke="#fff" stroke-opacity=".95" stroke-width="10" stroke-linejoin="round"/></g><g transform="rotate(180 512 512)"><path d="M512 270 L552 322 L472 322 Z" fill="#fff" fill-opacity=".95" stroke="#fff" stroke-opacity=".95" stroke-width="10" stroke-linejoin="round"/></g><g transform="rotate(270 512 512)"><path d="M512 270 L552 322 L472 322 Z" fill="#fff" fill-opacity=".95" stroke="#fff" stroke-opacity=".95" stroke-width="10" stroke-linejoin="round"/></g>
+</g></g><text x="470" y="215" font-family="Inter, sans-serif" font-weight="800" font-size="84" fill="#fff">Control TV</text><text x="472" y="268" font-family="Inter, sans-serif" font-weight="400" font-size="31" fill="#fff" fill-opacity=".8">Tu Samsung, a un toque</text><g>
+  <rect x="472" y="322" width="150" height="52" rx="16.64" fill="#E50914" fill-opacity=".38"/>
+  <rect x="472" y="322" width="150" height="52" rx="16.64" fill="url(#glass)" fill-opacity=".7"/>
+  <rect x="472" y="322" width="150" height="52" rx="16.64" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>
+  <text x="547.0" y="355.0" font-family="Inter, sans-serif" font-weight="700" font-size="20" fill="#fff" text-anchor="middle">NETFLIX</text>
+</g><g>
+  <rect x="636" y="322" width="150" height="52" rx="16.64" fill="#FF5A36" fill-opacity=".38"/>
+  <rect x="636" y="322" width="150" height="52" rx="16.64" fill="url(#glass)" fill-opacity=".7"/>
+  <rect x="636" y="322" width="150" height="52" rx="16.64" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>
+  <text x="711.0" y="355.0" font-family="Inter, sans-serif" font-weight="700" font-size="20" fill="#fff" text-anchor="middle">YouTube</text>
+</g><g>
+  <rect x="800" y="322" width="150" height="52" rx="16.64" fill="#1DB954" fill-opacity=".38"/>
+  <rect x="800" y="322" width="150" height="52" rx="16.64" fill="url(#glass)" fill-opacity=".7"/>
+  <rect x="800" y="322" width="150" height="52" rx="16.64" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>
+  <text x="875.0" y="355.0" font-family="Inter, sans-serif" font-weight="700" font-size="20" fill="#fff" text-anchor="middle">Spotify</text>
+</g><g>
+  <rect x="472" y="388" width="150" height="52" rx="16.64" fill="#2F6DF6" fill-opacity=".38"/>
+  <rect x="472" y="388" width="150" height="52" rx="16.64" fill="url(#glass)" fill-opacity=".7"/>
+  <rect x="472" y="388" width="150" height="52" rx="16.64" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>
+  <text x="547.0" y="421.0" font-family="Inter, sans-serif" font-weight="700" font-size="20" fill="#fff" text-anchor="middle">Disney+</text>
+</g><g>
+  <rect x="636" y="388" width="150" height="52" rx="16.64" fill="#8A4DFF" fill-opacity=".38"/>
+  <rect x="636" y="388" width="150" height="52" rx="16.64" fill="url(#glass)" fill-opacity=".7"/>
+  <rect x="636" y="388" width="150" height="52" rx="16.64" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>
+  <text x="711.0" y="421.0" font-family="Inter, sans-serif" font-weight="700" font-size="20" fill="#fff" text-anchor="middle">HBO Max</text>
+</g></svg>
