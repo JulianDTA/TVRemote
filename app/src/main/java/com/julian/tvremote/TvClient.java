@@ -34,6 +34,8 @@ public class TvClient {
     private volatile OutputStream out;
     private volatile boolean open = false;
     private final List<String[]> installed = new ArrayList<>(); // {appId, name}
+    private volatile int port = 0;
+    private volatile String secureError = "";
 
     public TvClient(Listener l) { this.listener = l; }
 
@@ -44,10 +46,14 @@ public class TvClient {
         String path = "/api/v2/channels/samsung.remote.control?name=" + NAME_B64
                 + (token != null && !token.isEmpty() ? "&token=" + token : "");
         Socket s;
+        secureError = "";
         try {
             s = openWs(ip, 8002, true, path);
+            port = 8002;
         } catch (IOException e) {
-            s = openWs(ip, 8001, false, path); // TVs antiguos
+            secureError = String.valueOf(e.getMessage());
+            s = openWs(ip, 8001, false, path); // TVs antiguos (no devuelven token)
+            port = 8001;
         }
         sock = s;
         out = s.getOutputStream();
@@ -221,8 +227,11 @@ public class TvClient {
         String ev = e.group(1);
         if (ev.equals("ms.channel.connect")) {
             Matcher t = TOKEN.matcher(text);
-            if (t.find()) listener.onToken(t.group(1));
-            listener.onStatus("Conectado", true);
+            boolean got = t.find();
+            if (got) listener.onToken(t.group(1));
+            String info = port == 8002 ? (got ? " · emparejado ✓" : " · el TV no envió token")
+                    : " · puerto 8001 sin cifrar (sin token; 8002 falló: " + secureError + ")";
+            listener.onStatus("Conectado" + info, true);
             try {
                 sendText("{\"method\":\"ms.channel.emit\",\"params\":{\"event\":\"ed.installedApp.get\",\"to\":\"host\"}}");
             } catch (IOException ignored) { }

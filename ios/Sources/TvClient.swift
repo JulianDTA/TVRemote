@@ -98,7 +98,7 @@ final class TvClient: NSObject, ObservableObject, URLSessionDelegate, URLSession
                 let tok = (raw as? String) ?? (raw as? NSNumber)?.stringValue
                 if let tok = tok, !tok.isEmpty { token = tok; DispatchQueue.main.async { self.onToken?(tok) } }
             }
-            setStatus("Conectado", true)
+            setStatus(secure ? "Conectado · emparejado" : "Conectado · sin cifrar (sin token)", true)
             send(["method": "ms.channel.emit", "params": ["event": "ed.installedApp.get", "to": "host"]])
             let blocks = pending
             pending.removeAll()

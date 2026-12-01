@@ -89,7 +89,7 @@ public class MainActivity extends Activity implements TvClient.Listener {
     }
 
     @Override public void onToken(String token) {
-        prefs.edit().putString("token", token).apply();
+        prefs.edit().putString("token", token).commit();
     }
 
     // ---------- Conexión ----------
@@ -114,8 +114,15 @@ public class MainActivity extends Activity implements TvClient.Listener {
         ensureConnected(() -> {
             try { tv.sendKey(key); }
             catch (Exception e) {
-                if (key.equals("KEY_POWER")) wake();
-                onStatus("Error al enviar", false);
+                try { // conexión caída: reconectar con el token guardado y reintentar una vez
+                    tv.close();
+                    tv.connect(prefs.getString("ip", ""), prefs.getString("token", ""));
+                    Thread.sleep(700);
+                    tv.sendKey(key);
+                } catch (Exception e2) {
+                    if (key.equals("KEY_POWER")) wake();
+                    onStatus("Error al enviar", false);
+                }
             }
         });
         if (!tv.isOpen() && key.equals("KEY_POWER")) io.execute(this::wake);
@@ -123,7 +130,15 @@ public class MainActivity extends Activity implements TvClient.Listener {
 
     private void launchApp(final String app) {
         ensureConnected(() -> {
-            try { tv.launch(app); } catch (Exception e) { onStatus("Error al abrir la app", false); }
+            try { tv.launch(app); }
+            catch (Exception e) {
+                try {
+                    tv.close();
+                    tv.connect(prefs.getString("ip", ""), prefs.getString("token", ""));
+                    Thread.sleep(700);
+                    tv.launch(app);
+                } catch (Exception e2) { onStatus("Error al abrir la app", false); }
+            }
         });
     }
 
