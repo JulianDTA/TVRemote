@@ -1,0 +1,46 @@
+name: Build iOS IPA
+on:
+  push:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar XcodeGen
+        run: brew install xcodegen
+      - name: Generar proyecto Xcode
+        working-directory: ios
+        run: xcodegen generate
+      - name: Compilar (sin firmar)
+        working-directory: ios
+        run: |
+          xcodebuild -project TVRemote.xcodeproj -scheme TVRemote \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+      - name: Empaquetar IPA
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/TVRemote.app Payload/
+          zip -qry ControlTV.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ControlTV-ipa
+          path: ios/ControlTV.ipa
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "ios-v${{ github.run_number }}" ios/ControlTV.ipa \
+            --title "Control TV iOS v${{ github.run_number }}" \
+            --notes "IPA sin firmar. Instálalo con AltStore, SideStore o Sideloadly."
