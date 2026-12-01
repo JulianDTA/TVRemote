@@ -4,7 +4,11 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.wifi.WifiManager;
@@ -19,6 +23,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -32,7 +37,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity implements TvClient.Listener {
-    private static final int BG = 0xFF2A2839;
+    private static final int BG = 0xFF14122B;
     private static final int BTN = 0xFF4B4A59;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -214,9 +219,12 @@ public class MainActivity extends Activity implements TvClient.Listener {
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
     private View buildUi() {
+        FrameLayout frame = new FrameLayout(this);
+        frame.addView(new GlassBg(this), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(BG);
+        sv.setBackgroundColor(0x00000000);
         sv.setFillViewport(true);
+        frame.addView(sv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         LinearLayout root = vertical();
         root.setPadding(dp(14), dp(14), dp(14), dp(30));
         sv.addView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -235,7 +243,7 @@ public class MainActivity extends Activity implements TvClient.Listener {
         Button cfg = new Button(this);
         cfg.setText("⚙");
         cfg.setTextColor(0xFFFFFFFF);
-        cfg.setBackground(round(0x00000000, 12, 0xFF888888));
+        cfg.setBackground(glass(0, 12, 0x88));
         cfg.setOnClickListener(v -> showSettings());
         st.addView(cfg, new LinearLayout.LayoutParams(dp(52), dp(40)));
         root.addView(st);
@@ -255,7 +263,7 @@ public class MainActivity extends Activity implements TvClient.Listener {
 
         // cruceta
         root.addView(row(spacer(), key("▲", "KEY_UP", BTN, false, true), spacer()));
-        root.addView(row(key("◀", "KEY_LEFT", BTN, false, true), key("OK", "KEY_ENTER", 0xFF7A5AD0, false, false), key("▶", "KEY_RIGHT", BTN, false, true)));
+        root.addView(row(key("◀", "KEY_LEFT", BTN, false, true), key("OK", "KEY_ENTER", 0xFF9B6BFF, false, false), key("▶", "KEY_RIGHT", BTN, false, true)));
         root.addView(row(spacer(), key("▼", "KEY_DOWN", BTN, false, true), spacer()));
 
         root.addView(row(key("↩", "KEY_RETURN", BTN, false, false), spacer(), key("EXIT", "KEY_EXIT", BTN, false, false)));
@@ -275,7 +283,7 @@ public class MainActivity extends Activity implements TvClient.Listener {
 
         root.addView(row(key("⏪", "KEY_REWIND", BTN, false, false), key("▶", "KEY_PLAY", BTN, false, false),
                 key("⏸", "KEY_PAUSE", BTN, false, false), key("⏩", "KEY_FF", BTN, false, false)));
-        return sv;
+        return frame;
     }
 
     private LinearLayout vertical() {
@@ -314,19 +322,30 @@ public class MainActivity extends Activity implements TvClient.Listener {
         return g;
     }
 
+    /** Vidrio translúcido: degradado blanco suave + borde claro. tint=0 para neutro. */
+    private GradientDrawable glass(int tint, int radiusDp, int strokeAlpha) {
+        int a, b;
+        if (tint == 0) { a = 0x38FFFFFF; b = 0x12FFFFFF; }
+        else { a = (tint & 0x00FFFFFF) | 0x80000000; b = (tint & 0x00FFFFFF) | 0x30000000; }
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{a, b});
+        g.setCornerRadius(dp(radiusDp));
+        g.setStroke(dp(1), (strokeAlpha << 24) | 0x00FFFFFF);
+        return g;
+    }
+
     /** outline=true: botón con borde; fill=0 y outline=false: relleno por defecto. */
     private Button key(String label, final String keyCode, int fill, boolean outline, boolean repeat) {
         Button b = baseButton(label);
-        if (outline) b.setBackground(round(0x00000000, 20, 0xFF888888));
-        else b.setBackground(round(fill == 0 ? BTN : fill, 20, 0));
+        if (outline) b.setBackground(glass(0, 20, 0x88));
+        else b.setBackground(glass(fill == BTN || fill == 0 ? 0 : fill, 20, 0x66));
         attach(b, repeat, () -> sendKey(keyCode));
         return b;
     }
 
     private Button app(String label, final String appKey, int fill, int textColor) {
         Button b = baseButton(label);
-        b.setBackground(round(fill, 14, 0));
-        b.setTextColor(textColor);
+        b.setBackground(glass(fill, 16, 0x77));
+        b.setTextColor(0xFFFFFFFF);
         b.setTypeface(Typeface.DEFAULT_BOLD);
         b.setTextSize(13);
         attach(b, false, () -> launchApp(appKey));
@@ -346,7 +365,7 @@ public class MainActivity extends Activity implements TvClient.Listener {
 
     private LinearLayout rocker(String label, final String up, final String down) {
         LinearLayout r = vertical();
-        r.setBackground(round(BTN, 38, 0));
+        r.setBackground(glass(0, 38, 0x66));
         r.setGravity(Gravity.CENTER);
         Button plus = baseButton("+");
         plus.setBackground(round(0x00000000, 0, 0));
@@ -395,5 +414,26 @@ public class MainActivity extends Activity implements TvClient.Listener {
                     return true;
             }
         });
+    }
+
+    /** Fondo con degradado y manchas de color, para que el vidrio se vea. */
+    static class GlassBg extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        GlassBg(Context c) { super(c); }
+
+        @Override protected void onDraw(Canvas cv) {
+            int w = getWidth(), h = getHeight();
+            p.setShader(new LinearGradient(0, 0, w, h, 0xFF14122B, 0xFF2A1650, Shader.TileMode.CLAMP));
+            cv.drawRect(0, 0, w, h, p);
+            blob(cv, w * 0.15f, h * 0.12f, w * 0.75f, 0xFF7C4DFF);
+            blob(cv, w * 0.95f, h * 0.45f, w * 0.70f, 0xFF2F6DF6);
+            blob(cv, w * 0.10f, h * 0.85f, w * 0.75f, 0xFFE0408A);
+        }
+
+        private void blob(Canvas cv, float x, float y, float r, int color) {
+            p.setShader(new RadialGradient(x, y, r, (color & 0x00FFFFFF) | 0x99000000, color & 0x00FFFFFF, Shader.TileMode.CLAMP));
+            cv.drawCircle(x, y, r, p);
+        }
     }
 }
