@@ -36,6 +36,7 @@ public class TvClient {
     private final List<String[]> installed = new ArrayList<>(); // {appId, name}
     private volatile int port = 0;
     private volatile String secureError = "";
+    private volatile String sentToken = "";
 
     public TvClient(Listener l) { this.listener = l; }
 
@@ -47,6 +48,7 @@ public class TvClient {
                 + (token != null && !token.isEmpty() ? "&token=" + token : "");
         Socket s;
         secureError = "";
+        sentToken = token == null ? "" : token;
         try {
             s = openWs(ip, 8002, true, path);
             port = 8002;
@@ -221,6 +223,8 @@ public class TvClient {
     private static final Pattern APPID = Pattern.compile("\"appId\"\\s*:\\s*\"([^\"]*)\"");
     private static final Pattern NAME = Pattern.compile("\"name\"\\s*:\\s*\"([^\"]*)\"");
 
+    private static String tail(String t) { return t == null || t.isEmpty() ? "ninguno" : "…" + t.substring(Math.max(0, t.length() - 3)); }
+
     private void handle(String text) {
         Matcher e = EVENT.matcher(text);
         if (!e.find()) return;
@@ -229,7 +233,7 @@ public class TvClient {
             Matcher t = TOKEN.matcher(text);
             boolean got = t.find();
             if (got) listener.onToken(t.group(1));
-            String info = port == 8002 ? (got ? " · emparejado ✓" : " · el TV no envió token")
+            String info = port == 8002 ? (got ? " · emparejado ✓ (envié " + tail(sentToken) + ", TV dio " + tail(t.group(1)) + ")" : " · el TV no envió token (envié " + tail(sentToken) + ")")
                     : " · puerto 8001 sin cifrar (sin token; 8002 falló: " + secureError + ")";
             listener.onStatus("Conectado" + info, true);
             try {
