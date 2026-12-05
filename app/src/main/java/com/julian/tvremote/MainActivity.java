@@ -55,7 +55,9 @@ public class MainActivity extends Activity implements TvClient.Listener {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = getSharedPreferences("tv", MODE_PRIVATE);
-        tv = new TvClient(this);
+        tv = TvClient.shared();
+        tv.setListener(this);
+        startKeepAlive();
         DisplayMetrics dm = getResources().getDisplayMetrics();
         float wdp = Math.min(dm.widthPixels / dm.density, 480f);
         scale = Math.max(0.75f, Math.min(1.25f, wdp / 411f));
@@ -68,13 +70,23 @@ public class MainActivity extends Activity implements TvClient.Listener {
     @Override
     protected void onResume() {
         super.onResume();
+        tv.setListener(this);
         ensureConnected(null);
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        io.execute(() -> tv.close());
+        tv.setListener(null); // la conexión sigue viva en el servicio
+    }
+
+    private void startKeepAlive() {
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+        }
+        try { startForegroundService(new android.content.Intent(this, KeepAliveService.class)); }
+        catch (Exception ignored) { }
     }
 
     // ---------- TvClient.Listener ----------

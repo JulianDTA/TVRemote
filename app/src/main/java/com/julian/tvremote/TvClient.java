@@ -27,7 +27,12 @@ public class TvClient {
     }
 
     private static final String NAME_B64 = "Q29udHJvbCBSZW1vdG8="; // "Control Remoto"
-    private final Listener listener;
+    private static TvClient SHARED;
+    public static synchronized TvClient shared() { if (SHARED == null) SHARED = new TvClient(); return SHARED; }
+
+    private volatile Listener listener;
+    private volatile String lastMsg = "Desconectado";
+    private volatile boolean lastConnected = false;
     private final SecureRandom rnd = new SecureRandom();
     private final Object writeLock = new Object();
     private volatile Socket sock;
@@ -38,7 +43,25 @@ public class TvClient {
     private volatile String secureError = "";
     private volatile String sentToken = "";
 
-    public TvClient(Listener l) { this.listener = l; }
+    private TvClient() { }
+
+    public void setListener(Listener l) {
+        listener = l;
+        if (l != null) l.onStatus(lastMsg, lastConnected);
+    }
+
+    private void status(String msg, boolean connected) {
+        lastMsg = msg; lastConnected = connected;
+        Listener l = listener;
+        if (l != null) l.onStatus(msg, connected);
+    }
+
+    /** Mantiene viva la conexión (ping WebSocket). */
+    public void ping() {
+        OutputStream o = out;
+        if (!open || o == null) return;
+        try { sendFrame(o, 9, new byte[0]); } catch (IOException ignored) { }
+    }
 
     public boolean isOpen() { return open; }
 
@@ -60,7 +83,7 @@ public class TvClient {
         sock = s;
         out = s.getOutputStream();
         open = true;
-        listener.onStatus("Esperando que aceptes en el TV…", false);
+        status("Esperando que aceptes en el TV…", false);
         final Socket fs = s;
         Thread t = new Thread(() -> readLoop(fs), "tv-read");
         t.setDaemon(true);
@@ -210,7 +233,7 @@ public class TvClient {
         } finally {
             if (sock == s) {
                 open = false;
-                listener.onStatus("Desconectado", false);
+                status("Desconectado", false);
             }
             try { s.close(); } catch (IOException ignored) { }
         }
@@ -232,15 +255,15 @@ public class TvClient {
         if (ev.equals("ms.channel.connect")) {
             Matcher t = TOKEN.matcher(text);
             boolean got = t.find();
-            if (got) listener.onToken(t.group(1));
+            if (got) { Listener l = listener; if (l != null) l.onToken(t.group(1)); }
             String info = port == 8002 ? (got ? " · emparejado ✓ (envié " + tail(sentToken) + ", TV dio " + tail(t.group(1)) + ")" : " · el TV no envió token (envié " + tail(sentToken) + ")")
                     : " · puerto 8001 sin cifrar (sin token; 8002 falló: " + secureError + ")";
-            listener.onStatus("Conectado" + info, true);
+            status("Conectado" + info, true);
             try {
                 sendText("{\"method\":\"ms.channel.emit\",\"params\":{\"event\":\"ed.installedApp.get\",\"to\":\"host\"}}");
             } catch (IOException ignored) { }
         } else if (ev.equals("ms.channel.unauthorized")) {
-            listener.onStatus("El TV rechazó la conexión. Acepta el aviso en el TV.", false);
+            status("El TV rechazó la conexión. Acepta el aviso en el TV.", false);
         } else if (ev.equals("ed.installedApp.get")) {
             List<String[]> list = new ArrayList<>();
             Matcher o = OBJ.matcher(text);
